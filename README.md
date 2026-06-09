@@ -135,10 +135,12 @@ python train.py --epochs 50 --batch-size 4 --learning-rate 1e-4 --scale 0.5 --va
 
 其中，`--classes 2` 表示模型输出背景和车辆前景两个类别。实验中将数据集按照 8:2 的比例划分为训练集和验证集，输入图像缩放比例为 0.5，批次大小设置为 4，共训练 50 轮。
 
-如果需要在已有训练结果基础上继续训练，可使用：
+在当前 `--classes 2` 设置下，`train.py` 中实际采用 `CrossEntropyLoss` 与多类别 Dice loss 的组合形式。`CrossEntropyLoss` 用于完成像素级多类别分类监督，多类别 Dice loss 用于提高预测掩膜与真实掩膜之间的区域重合程度。只有当 `n_classes == 1` 时，代码才会使用 `BCEWithLogitsLoss` 与二分类 Dice loss。
+
+若需要在已有训练结果基础上继续训练，可加载某一轮保存的 checkpoint，例如：
 
 ```bash
-python train.py --load checkpoints/unet.pth --epochs 2 --batch-size 4 --learning-rate 1e-6 --scale 0.5 --validation 20 --classes 2 --amp
+python train.py --load checkpoints/checkpoint_epoch50.pth --epochs 2 --batch-size 4 --learning-rate 1e-6 --scale 0.5 --validation 20 --classes 2 --amp
 ```
 
 训练完成后，模型权重会保存到：
@@ -147,10 +149,16 @@ python train.py --load checkpoints/unet.pth --epochs 2 --batch-size 4 --learning
 checkpoints/
 ```
 
-本实验最终模型命名为：
+`train.py` 默认按轮次保存模型文件，命名形式为：
 
 ```text
-unet.pth
+checkpoint_epoch{epoch}.pth
+```
+
+因此，最终模型文件并不会自动命名为 `unet.pth`。若需要统一模型名称，可以在训练完成后手动将最终 checkpoint 重命名或复制为 `unet.pth`，例如：
+
+```powershell
+Copy-Item checkpoints\checkpoint_epoch50.pth checkpoints\unet.pth
 ```
 
 ### Evaluation
@@ -164,30 +172,36 @@ Foreground IoU
 Pixel Accuracy
 ```
 
-评估最终模型：
+若使用训练默认保存的最终 checkpoint，可运行：
+
+```bash
+python eval_metrics.py --model checkpoints/checkpoint_epoch50.pth --scale 0.5 --validation 20 --classes 2 --batch-size 1 --amp
+```
+
+若已经将最终 checkpoint 重命名或复制为 `unet.pth`，则可以运行：
 
 ```bash
 python eval_metrics.py --model checkpoints/unet.pth --scale 0.5 --validation 20 --classes 2 --batch-size 1 --amp
 ```
 
-如果模型文件名为 `checkpoint_epoch2.pth`，则运行：
-
-```bash
-python eval_metrics.py --model checkpoints/checkpoint_epoch2.pth --scale 0.5 --validation 20 --classes 2 --batch-size 1 --amp
-```
-
 ### Prediction
 
-训练完成并保存模型后，可使用 `predict.py` 对单张图像进行预测：
+训练完成并保存模型后，可使用 `predict.py` 对单张图像进行预测。若使用默认保存的 checkpoint，可运行：
+
+```bash
+python predict.py --model checkpoints/checkpoint_epoch50.pth --input data/imgs/example.jpg --output result.png --scale 0.5 --classes 2
+```
+
+若已经将最终 checkpoint 重命名或复制为 `unet.pth`，也可以运行：
 
 ```bash
 python predict.py --model checkpoints/unet.pth --input data/imgs/example.jpg --output result.png --scale 0.5 --classes 2
 ```
 
-也可以预测多张图像：
+预测多张图片：
 
 ```bash
-python predict.py --model checkpoints/unet.pth --input image1.jpg image2.jpg --output output1.png output2.png --scale 0.5 --classes 2
+python predict.py --model checkpoints/checkpoint_epoch50.pth --input image1.jpg image2.jpg --output output1.png output2.png --scale 0.5 --classes 2
 ```
 
 预测结果为车辆前景分割掩膜。
@@ -198,7 +212,7 @@ python predict.py --model checkpoints/unet.pth --input image1.jpg image2.jpg --o
 
 本实验为了简化本地复现流程，对训练脚本中的 wandb 相关代码进行了移除或关闭。因此，本仓库默认不依赖 Weights & Biases，不会自动上传训练日志。训练过程中的 loss、验证指标和 checkpoint 保存信息会直接输出在终端中。
 
-如果需要保存终端日志，可使用如下方式：
+若需要保存终端日志，可使用如下方式：
 
 ```bash
 python train.py --epochs 50 --batch-size 4 --learning-rate 1e-4 --scale 0.5 --validation 20 --classes 2 --amp > train_log.txt
@@ -210,19 +224,19 @@ python train.py --epochs 50 --batch-size 4 --learning-rate 1e-4 --scale 0.5 --va
 
 与原始 `milesial/Pytorch-UNet` 仓库不同，本实验未使用官方提供的 Carvana 预训练模型，也未通过 `torch.hub` 加载任何预训练权重。所有实验结果均来自自行训练得到的模型。
 
-训练完成后得到的模型权重文件为：
+训练过程中，模型权重默认保存为：
+
+```text
+checkpoints/checkpoint_epoch{epoch}.pth
+```
+
+若需要统一命名，可在训练完成后将最终 checkpoint 手动重命名或复制为：
 
 ```text
 checkpoints/unet.pth
 ```
 
-如需继续训练，可加载已有权重：
-
-```bash
-python train.py --load checkpoints/unet.pth --epochs 2 --batch-size 4 --learning-rate 1e-6 --scale 0.5 --validation 20 --classes 2 --amp
-```
-
-如果模型权重文件较大，不建议直接提交到 GitHub 仓库，可通过 GitHub Releases 单独上传。
+当前 GitHub 仓库未直接上传模型权重文件。由于模型权重文件较大，不建议直接提交到 GitHub 仓库，可通过 GitHub Releases 单独上传。
 
 ## Data
 
@@ -295,7 +309,6 @@ train_masks.zip
 ├── unet/
 ├── utils/
 ├── checkpoints/
-├── results/
 ├── Dockerfile
 ├── LICENSE
 ├── README.md
@@ -307,8 +320,41 @@ train_masks.zip
 └── train.py
 ```
 
-其中，`data/` 仅作为本地数据目录使用，不建议上传完整数据集。`checkpoints/` 用于保存模型权重，如果模型文件过大，建议通过 GitHub Releases 发布，而不是直接提交到仓库。
+其中，`data/` 仅作为本地数据目录使用，不建议上传完整数据集。`checkpoints/` 用于保存模型权重，模型文件过大，通过 GitHub Releases 发布，而不是直接提交到仓库。
 
+当前仓库未上传预测结果图，因此根目录中不列出 `results/`。若后续需要展示预测可视化结果，可新建 `results/` 目录，并在其中添加 `README.md` 或预测示例图片。
 
+建议上传的主要内容：
 
+```text
+README.md
+requirements.txt
+train.py
+predict.py
+evaluate.py
+eval_metrics.py
+hubconf.py
+Dockerfile
+LICENSE
+scripts/
+unet/
+utils/
+checkpoints/README.md
+.gitignore
+```
 
+不建议上传的内容：
+
+```text
+data/imgs/
+data/masks/
+train_hq.zip
+train_masks.zip
+logs/
+wandb/
+__pycache__/
+*.pyc
+LightGPT_backup/
+临时 checkpoint 文件
+模型权重文件（可通过 GitHub Releases 单独上传）
+```
