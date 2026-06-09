@@ -1,0 +1,37 @@
+# Dataset
+data/imgs/
+data/masks/
+data/*.zip
+train_hq.zip
+train_masks.zip
+
+# Model checkpoints
+checkpoints/*.pth
+
+# Logs
+logs/
+wandb/
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Unrelated backup
+LightGPT/
+LightGPT_backup/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Temporary files
+*.tmp
+*.bak
