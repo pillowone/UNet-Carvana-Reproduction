@@ -10,6 +10,8 @@ https://github.com/milesial/Pytorch-UNet
 
 本实验任务为车辆前景与背景的二分类语义分割。模型输入为 RGB 车辆图像，输出为像素级车辆分割掩膜。实验中使用的数据集为 Carvana Image Masking Challenge，并从头开始训练 U-Net 模型，不使用官方提供的预训练权重。
 
+## 目录
+
 * [Quick start](#quick-start)
 
   * [Without Docker](#without-docker)
@@ -25,6 +27,7 @@ https://github.com/milesial/Pytorch-UNet
 * [Model](#model)
 * [Data](#data)
 * [Evaluation Results](#evaluation-results)
+* [Repository Structure](#repository-structure)
 
 ## Quick start
 
@@ -219,6 +222,8 @@ checkpoints/unet.pth
 python train.py --load checkpoints/unet.pth --epochs 2 --batch-size 4 --learning-rate 1e-6 --scale 0.5 --validation 20 --classes 2 --amp
 ```
 
+如果模型权重文件较大，不建议直接提交到 GitHub 仓库，可通过 GitHub Releases 单独上传。
+
 ## Data
 
 Carvana 数据集可从 Kaggle 获取。
@@ -268,8 +273,8 @@ train_masks.zip
 
 本实验使用自行训练得到的 U-Net 模型在 Carvana 验证集上进行评估，结果如下：
 
-| Metric          | Value    |
-| --------------- | -------- |
+| Metric          |    Value |
+| --------------- | -------: |
 | Validation Loss | 0.016871 |
 | Foreground Dice | 0.990218 |
 | Foreground IoU  | 0.980626 |
@@ -286,7 +291,6 @@ train_masks.zip
 ```text
 .
 ├── .github/
-├── data/
 ├── scripts/
 ├── unet/
 ├── utils/
@@ -303,7 +307,8 @@ train_masks.zip
 └── train.py
 ```
 
-其中，`data/` 仅作为本地数据目录使用，不建议上传完整数据集。`checkpoints/` 用于保存模型权重，模型文件过大，通过 GitHub Releases 发布，而不是直接提交到仓库。
+其中，`data/` 仅作为本地数据目录使用，不建议上传完整数据集。`checkpoints/` 用于保存模型权重，如果模型文件过大，建议通过 GitHub Releases 发布，而不是直接提交到仓库。
+
 
 
 
